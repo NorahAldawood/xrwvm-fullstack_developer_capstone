@@ -41,12 +41,16 @@ def login_user(request):
     return JsonResponse(data)
 
 # Create a `logout_request` view to handle sign out request
+
+
 def logout_request(request):
     logout(request)
     data = {"userName": ""}
     return JsonResponse(data)
 
 # Create a `registration` view to handle sign up request
+
+
 @csrf_exempt
 def registration(request):
     data = json.loads(request.body)
@@ -73,7 +77,9 @@ def registration(request):
         login(request, user)
         return JsonResponse({"userName": username, "status": "Authenticated"})
     else:
-        return JsonResponse({"userName": username, "error": "Already Registered"})
+        return JsonResponse(
+            {"userName": username, "error": "Already Registered"})
+
 
 def get_dealerships(request, state="All"):
     if state == "All":
@@ -89,7 +95,8 @@ def get_dealer_reviews(request, dealer_id):
         endpoint = f"/fetchReviews/dealer/{dealer_id}"
         reviews = get_request(endpoint) or []
         for review_detail in reviews:
-            sentiment_result = analyze_review_sentiments(review_detail.get("review", ""))
+            sentiment_result = analyze_review_sentiments(
+                review_detail.get("review", ""))
             if isinstance(sentiment_result, dict):
                 review_detail["sentiment"] = sentiment_result.get(
                     "sentiment", sentiment_result.get("label", "neutral")
@@ -117,10 +124,13 @@ def add_review(request):
     try:
         response = post_review(data)
         if response is not None:
-            return JsonResponse({"status": 200, "message": "Review posted successfully"})
-        return JsonResponse({"status": 401, "message": "Error in posting review"})
+            return JsonResponse(
+                {"status": 200, "message": "Review posted successfully"})
+        return JsonResponse(
+            {"status": 401, "message": "Error in posting review"})
     except Exception:
-        return JsonResponse({"status": 401, "message": "Error in posting review"})
+        return JsonResponse(
+            {"status": 401, "message": "Error in posting review"})
 
 
 def get_cars(request):
