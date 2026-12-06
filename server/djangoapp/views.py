@@ -15,6 +15,7 @@ import json
 from django.views.decorators.csrf import csrf_exempt
 from .models import CarMake, CarModel
 from .populate import initiate
+from .restapis import get_request, analyze_review_sentiments, post_review
 
 
 # Get an instance of a logger
@@ -74,22 +75,51 @@ def registration(request):
     else:
         return JsonResponse({"userName": username, "error": "Already Registered"})
 
-# # Update the `get_dealerships` view to render the index page with
-# a list of dealerships
-# def get_dealerships(request):
-# ...
+def get_dealerships(request, state="All"):
+    if state == "All":
+        endpoint = "/fetchDealers"
+    else:
+        endpoint = f"/fetchDealers/{state}"
+    dealerships = get_request(endpoint)
+    return JsonResponse({"status": 200, "dealers": dealerships})
 
-# Create a `get_dealer_reviews` view to render the reviews of a dealer
-# def get_dealer_reviews(request,dealer_id):
-# ...
 
-# Create a `get_dealer_details` view to render the dealer details
-# def get_dealer_details(request, dealer_id):
-# ...
+def get_dealer_reviews(request, dealer_id):
+    if dealer_id:
+        endpoint = f"/fetchReviews/dealer/{dealer_id}"
+        reviews = get_request(endpoint) or []
+        for review_detail in reviews:
+            sentiment_result = analyze_review_sentiments(review_detail.get("review", ""))
+            if isinstance(sentiment_result, dict):
+                review_detail["sentiment"] = sentiment_result.get(
+                    "sentiment", sentiment_result.get("label", "neutral")
+                )
+            else:
+                review_detail["sentiment"] = "neutral"
+        return JsonResponse({"status": 200, "reviews": reviews})
+    return JsonResponse({"status": 400, "message": "Bad Request"})
 
-# Create a `add_review` view to submit a review
-# def add_review(request):
-# ...
+
+def get_dealer_details(request, dealer_id):
+    if dealer_id:
+        endpoint = f"/fetchDealer/{dealer_id}"
+        dealership = get_request(endpoint)
+        return JsonResponse({"status": 200, "dealer": dealership})
+    return JsonResponse({"status": 400, "message": "Bad Request"})
+
+
+def add_review(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"status": 403, "message": "Unauthorized"})
+
+    data = json.loads(request.body)
+    try:
+        response = post_review(data)
+        if response is not None:
+            return JsonResponse({"status": 200, "message": "Review posted successfully"})
+        return JsonResponse({"status": 401, "message": "Error in posting review"})
+    except Exception:
+        return JsonResponse({"status": 401, "message": "Error in posting review"})
 
 
 def get_cars(request):
